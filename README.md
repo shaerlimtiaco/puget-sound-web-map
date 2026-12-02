@@ -6,7 +6,7 @@ An interactive web map of flood exposure and recent earthquakes for 14 cities fr
 
 ## What the map shows
 
-- **Buildings in FEMA flood zones by city**, colored in five classes. Click a city for its 100-year, 500-year and levee-protected counts. Pierce County cities are shown in gray because FEMA data has not been loaded for them yet; that means missing data, not zero risk.
+- **Share of buildings in FEMA flood zones by city**, colored in six classes. Click a city for its percent, building counts, and 100-year, 500-year and levee-protected breakdown. **Fife has the highest exposure: 41% of its buildings (1,318 of 3,215) are in flood zones, mostly behind Puyallup River levees.** Puyallup (6.1%) and Renton (4.9%) follow.
 - **Earthquakes in Washington from the last 30 days**, sized by magnitude. Click one for its place, time, magnitude and depth.
 
 ## It updates itself

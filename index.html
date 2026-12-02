@@ -20,7 +20,7 @@
 <div id="map"></div>
 <script>
   // 1. The map and basemap
-  const map = L.map("map").setView([47.38, -122.3], 10);
+  const map = L.map("map").setView([47.33, -122.33], 10);
   L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
     attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
     maxZoom: 19
@@ -40,32 +40,30 @@
   // 3. Layer switcher
   const control = L.control.layers(null, null, { collapsed: false }).addTo(map);
 
-  // 4. Cities colored by buildings in flood zones
-  function floodColor(p) {
-    if (p.county === "Pierce") return "#d9d9d9";
-    const t = p.total;
-    return t > 1000 ? "#08519c" : t > 300 ? "#3182bd" : t > 50 ? "#6baed6" :
-           t > 0 ? "#bdd7e7" : "#eff3ff";
+  // 4. Cities colored by the percent of buildings in flood zones
+  function floodColor(pct) {
+    return pct >= 20 ? "#08306b" : pct >= 4 ? "#2171b5" : pct >= 2 ? "#6baed6" :
+           pct >= 0.5 ? "#c6dbef" : pct > 0 ? "#eff3ff" : "#ffffff";
   }
 
   fetch("data/cities.geojson")
     .then(response => response.json())
     .then(data => {
       const layer = L.geoJSON(data, {
-        style: f => ({ fillColor: floodColor(f.properties), fillOpacity: 0.7,
+        style: f => ({ fillColor: floodColor(f.properties.pct), fillOpacity: 0.75,
                        color: "#333", weight: 1 }),
         onEachFeature: (f, lyr) => {
           const p = f.properties;
-          const details = p.county === "Pierce"
-            ? "FEMA flood data not yet loaded for Pierce County."
-            : "Buildings in flood zones: <b>" + p.total.toLocaleString() + "</b><br>" +
-              "100-year: " + p.year_100.toLocaleString() + "<br>" +
-              "500-year: " + p.year_500.toLocaleString() + "<br>" +
-              "Levee-protected: " + p.levee.toLocaleString();
-          lyr.bindPopup("<b>" + p.name + "</b> (" + p.county + " County)<br>" + details);
+          lyr.bindPopup(
+            "<b>" + p.name + "</b> (" + p.county + " County)<br>" +
+            "<b>" + p.pct + "%</b> of buildings in flood zones<br>" +
+            p.total.toLocaleString() + " of " + p.buildings.toLocaleString() + " buildings<br>" +
+            "100-year: " + p.year_100.toLocaleString() + "<br>" +
+            "500-year: " + p.year_500.toLocaleString() + "<br>" +
+            "Levee-protected: " + p.levee.toLocaleString());
         }
       }).addTo(map);
-      control.addOverlay(layer, "Buildings in flood zones");
+      control.addOverlay(layer, "Share of buildings in flood zones");
     });
 
   // 5. Live earthquakes from the daily pipeline
@@ -93,14 +91,14 @@
   legend.onAdd = () => {
     const div = L.DomUtil.create("div", "panel legend");
     div.innerHTML = "<b>Buildings in flood zones</b><br>" +
-      "<i style='background:#08519c'></i>More than 1,000<br>" +
-      "<i style='background:#3182bd'></i>301 to 1,000<br>" +
-      "<i style='background:#6baed6'></i>51 to 300<br>" +
-      "<i style='background:#bdd7e7'></i>1 to 50<br>" +
-      "<i style='background:#eff3ff'></i>None<br>" +
-      "<i style='background:#d9d9d9'></i>No FEMA data loaded<br>" +
+      "<i style='background:#08306b'></i>20% or more<br>" +
+      "<i style='background:#2171b5'></i>4% to 20%<br>" +
+      "<i style='background:#6baed6'></i>2% to 4%<br>" +
+      "<i style='background:#c6dbef'></i>0.5% to 2%<br>" +
+      "<i style='background:#eff3ff'></i>Under 0.5%<br>" +
+      "<i style='background:#ffffff'></i>None<br>" +
       "<i style='background:#fc4e2a; border-radius:50%'></i>Earthquake (size = magnitude)<br>" +
-      "<small>Data: FEMA NFHL, Microsoft, USGS</small>";
+      "<small>Data: FEMA NFHL (King 2026, Pierce 2025), Microsoft, USGS</small>";
     return div;
   };
   legend.addTo(map);
