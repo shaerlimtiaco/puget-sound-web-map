@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puget Sound Hazards Map | Shae Limtiaco</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; font-family: Arial, sans-serif; }
+    #map { height: 100%; }
+    .panel { background: white; padding: 8px 12px; border-radius: 6px;
+             box-shadow: 0 1px 4px rgba(0,0,0,0.3); line-height: 1.5; font-size: 13px; }
+    .panel h1 { font-size: 16px; margin: 0 0 2px; }
+    .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px;
+                vertical-align: middle; border: 1px solid #999; }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+  // 1. The map and basemap
+  const map = L.map("map").setView([47.38, -122.3], 10);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+    maxZoom: 19
+  }).addTo(map);
+
+  // 2. Title panel
+  const title = L.control({ position: "topright" });
+  title.onAdd = () => {
+    const div = L.DomUtil.create("div", "panel");
+    div.innerHTML = "<h1>Puget Sound Hazards Map</h1>" +
+      "Flood exposure and recent earthquakes<br>" +
+      "<a href='https://github.com/shaerlimtiaco/puget-sound-web-map'>About this map</a>";
+    return div;
+  };
+  title.addTo(map);
+
+  // 3. Layer switcher
+  const control = L.control.layers(null, null, { collapsed: false }).addTo(map);
+
+  // 4. Cities colored by buildings in flood zones
+  function floodColor(p) {
+    if (p.county === "Pierce") return "#d9d9d9";
+    const t = p.total;
+    return t > 1000 ? "#08519c" : t > 300 ? "#3182bd" : t > 50 ? "#6baed6" :
+           t > 0 ? "#bdd7e7" : "#eff3ff";
+  }
+
+  fetch("data/cities.geojson")
+    .then(response => response.json())
+    .then(data => {
+      const layer = L.geoJSON(data, {
+        style: f => ({ fillColor: floodColor(f.properties), fillOpacity: 0.7,
+                       color: "#333", weight: 1 }),
+        onEachFeature: (f, lyr) => {
+          const p = f.properties;
+          const details = p.county === "Pierce"
+            ? "FEMA flood data not yet loaded for Pierce County."
+            : "Buildings in flood zones: <b>" + p.total.toLocaleString() + "</b><br>" +
+              "100-year: " + p.year_100.toLocaleString() + "<br>" +
+              "500-year: " + p.year_500.toLocaleString() + "<br>" +
+              "Levee-protected: " + p.levee.toLocaleString();
+          lyr.bindPopup("<b>" + p.name + "</b> (" + p.county + " County)<br>" + details);
+        }
+      }).addTo(map);
+      control.addOverlay(layer, "Buildings in flood zones");
+    });
+
+  // 5. Live earthquakes from the daily pipeline
+  const quakeUrl = "https://raw.githubusercontent.com/shaerlimtiaco/postgis-pipeline/main/washington_earthquakes.geojson";
+  fetch(quakeUrl)
+    .then(response => response.json())
+    .then(data => {
+      const layer = L.geoJSON(data, {
+        pointToLayer: (f, latlng) => L.circleMarker(latlng, {
+          radius: Math.max(3, 2 + (f.properties.mag || 0) * 2.5),
+          color: "#b30000", weight: 1, fillColor: "#fc4e2a", fillOpacity: 0.7
+        }),
+        onEachFeature: (f, lyr) => {
+          const p = f.properties;
+          const when = new Date(p.time).toLocaleString("en-US", { timeZone: "America/Los_Angeles" });
+          lyr.bindPopup("<b>Magnitude " + (p.mag || 0).toFixed(2) + "</b><br>" + p.place +
+                        "<br>" + when + "<br>Depth: " + p.depth_km.toFixed(1) + " km");
+        }
+      }).addTo(map);
+      control.addOverlay(layer, "Earthquakes, last 30 days (" + data.features.length + ")");
+    });
+
+  // 6. Legend
+  const legend = L.control({ position: "bottomleft" });
+  legend.onAdd = () => {
+    const div = L.DomUtil.create("div", "panel legend");
+    div.innerHTML = "<b>Buildings in flood zones</b><br>" +
+      "<i style='background:#08519c'></i>More than 1,000<br>" +
+      "<i style='background:#3182bd'></i>301 to 1,000<br>" +
+      "<i style='background:#6baed6'></i>51 to 300<br>" +
+      "<i style='background:#bdd7e7'></i>1 to 50<br>" +
+      "<i style='background:#eff3ff'></i>None<br>" +
+      "<i style='background:#d9d9d9'></i>No FEMA data loaded<br>" +
+      "<i style='background:#fc4e2a; border-radius:50%'></i>Earthquake (size = magnitude)<br>" +
+      "<small>Data: FEMA NFHL, Microsoft, USGS</small>";
+    return div;
+  };
+  legend.addTo(map);
+</script>
+</body>
+</html>
