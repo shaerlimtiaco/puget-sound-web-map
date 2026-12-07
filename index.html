@@ -86,7 +86,38 @@
       control.addOverlay(layer, "Earthquakes, last 30 days (" + data.features.length + ")");
     });
 
-  // 6. Legend
+    // 5b. Fish passage barriers from the fish-passage project
+  const fishUrl = "https://raw.githubusercontent.com/shaerlimtiaco/fish-passage/main/fish_passage_barriers_located.geojson";
+  const fishColors = { "0": "#7a0177", "33": "#c51b8a", "67": "#f768a1" };
+  fetch(fishUrl)
+    .then(response => response.json())
+    .then(data => {
+      const layer = L.geoJSON(data, {
+        pointToLayer: (f, latlng) => L.circleMarker(latlng, {
+          radius: f.properties.on_injunction ? 6 : 4,
+          color: f.properties.chinook ? "#2166ac" : "#333333",
+          weight: f.properties.chinook ? 2 : 0.5,
+          fillColor: fishColors[f.properties.Percent_Passable_Desc] || "#999999",
+          fillOpacity: 0.9
+        }),
+        onEachFeature: (f, lyr) => {
+          const p = f.properties;
+          const pass = isNaN(p.Percent_Passable_Desc) ? p.Percent_Passable_Desc : p.Percent_Passable_Desc + "%";
+          lyr.bindPopup(
+            "<b>" + (p.Stream_Name || "Unnamed stream") + "</b><br>" +
+            (p.route || "Route not recorded") +
+            (p.MilePost_Meas != null ? ", milepost " + p.MilePost_Meas.toFixed(2) : "") + "<br>" +
+            "Passable: " + pass + "<br>" +
+            (p.on_injunction ? "On the federal injunction list" : "Not on the injunction list") + "<br>" +
+            "Status: " + p.status +
+            (p.incremental_miles != null ? "<br>Habitat gain (no overlap): " + p.incremental_miles + " mi" : "") +
+            (p.chinook ? "<br><b>Chinook salmon present</b>" : ""));
+        }
+      }).addTo(map);
+      control.addOverlay(layer, "Fish passage barriers (" + data.features.length + ")");
+    });
+    
+    // 6. Legend
   const legend = L.control({ position: "bottomleft" });
   legend.onAdd = () => {
     const div = L.DomUtil.create("div", "panel legend");
@@ -98,7 +129,13 @@
       "<i style='background:#eff3ff'></i>Under 0.5%<br>" +
       "<i style='background:#ffffff'></i>None<br>" +
       "<i style='background:#fc4e2a; border-radius:50%'></i>Earthquake (size = magnitude)<br>" +
-      "<small>Data: FEMA NFHL (King 2026, Pierce 2025), Microsoft, USGS</small>";
+            "<b>Fish passage barriers</b><br>" +
+      "<i style='background:#7a0177; border-radius:50%'></i>Total barrier (0% passable)<br>" +
+      "<i style='background:#c51b8a; border-radius:50%'></i>Partial (33%)<br>" +
+      "<i style='background:#f768a1; border-radius:50%'></i>Partial (67%)<br>" +
+      "Larger dot = on federal injunction list<br>" +
+      "Blue ring = chinook salmon present<br>" +
+      "<small>Data: FEMA NFHL (King 2026, Pierce 2025), Microsoft, USGS, WSDOT/WDFW</small>";
     return div;
   };
   legend.addTo(map);

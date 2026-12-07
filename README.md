@@ -8,6 +8,7 @@ An interactive web map of flood exposure and recent earthquakes for 14 cities fr
 
 - **Share of buildings in FEMA flood zones by city**, colored in six classes. Click a city for its percent, building counts, and 100-year, 500-year and levee-protected breakdown. **Fife has the highest exposure: 41% of its buildings (1,318 of 3,215) are in flood zones, mostly behind Puyallup River levees.** Puyallup (6.1%) and Renton (4.9%) follow.
 - **Earthquakes in Washington from the last 30 days**, sized by magnitude. Click one for its place, time, magnitude and depth.
+- - **Fish passage barriers on state highways** from my [fish passage project](https://github.com/shaerlimtiaco/fish-passage): 363 uncorrected WSDOT culverts that block salmon, colored by how passable they are. Larger dots are on the 2013 federal injunction list, and blue rings mark chinook salmon streams. Click one for its highway, milepost, injunction status, delivery stage and habitat gain.
 
 ## It updates itself
 
@@ -27,6 +28,7 @@ The earthquake layer reads [`washington_earthquakes.geojson`](https://github.com
 | [South King County Flood Risk](https://github.com/shaerlimtiaco/south-king-flood-risk) | FEMA flood zone and building analysis |
 | [OSM Building Completeness](https://github.com/shaerlimtiaco/osm-completeness) | Data quality check of OpenStreetMap buildings |
 | [PostGIS Pipeline](https://github.com/shaerlimtiaco/postgis-pipeline) | Spatial database and daily earthquake pipeline |
+| [Fish Passage Barriers](https://github.com/shaerlimtiaco/fish-passage) | Salmon barriers located on WSDOT's highway LRS |
 | **Puget Sound Hazards Web Map** | Publishes the results as an interactive map |
 
 ## Tools
